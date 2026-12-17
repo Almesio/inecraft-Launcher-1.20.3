@@ -3,7 +3,6 @@
  */
 // Requirements
 const { URL }                 = require('url')
-const { Type }                = require('helios-distribution-types')
 const {
     MojangRestAPI
 }                             = require('helios-core/mojang')

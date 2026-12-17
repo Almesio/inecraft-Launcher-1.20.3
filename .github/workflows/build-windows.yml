@@ -25,6 +25,7 @@ jobs:
           node --check app/assets/js/scripts/landing.js
           node --check scripts/patch-helios-core.js
           node -e "JSON.parse(require('fs').readFileSync('distribution.json', 'utf8'))"
+          node -e "require('toml').parse(require('fs').readFileSync('app/assets/lang/en_US.toml', 'utf8'))"
       - name: Build Windows installer
         run: npm run dist:win
       - name: Upload installer

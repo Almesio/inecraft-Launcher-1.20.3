@@ -19,6 +19,12 @@ jobs:
           cache: npm
       - name: Install dependencies and apply vanilla patch
         run: npm ci
+      - name: Validate launcher JavaScript and distribution
+        run: |
+          node --check app/assets/js/processbuilder.js
+          node --check app/assets/js/scripts/landing.js
+          node --check scripts/patch-helios-core.js
+          node -e "JSON.parse(require('fs').readFileSync('distribution.json', 'utf8'))"
       - name: Build Windows installer
         run: npm run dist:win
       - name: Upload installer

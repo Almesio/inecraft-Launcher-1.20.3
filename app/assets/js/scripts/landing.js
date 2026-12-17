@@ -3,6 +3,7 @@
  */
 // Requirements
 const { URL }                 = require('url')
+const { Type }                = require('helios-distribution-types')
 const {
     MojangRestAPI,
     getServerStatus
@@ -548,8 +549,9 @@ async function dlAsync(login = true) {
         serv.rawServer.id
     )
 
-    const modLoaderData = await distributionIndexProcessor.loadModLoaderVersionJson(serv)
     const versionData = await mojangIndexProcessor.getVersionJson()
+    const hasModLoader = serv.modules.some(mdl => [Type.ForgeHosted, Type.Forge, Type.Fabric].includes(mdl.rawModule.type))
+    const modLoaderData = hasModLoader ? await distributionIndexProcessor.loadModLoaderVersionJson(serv) : null
 
     if(login) {
         const authUser = ConfigManager.getSelectedAccount()

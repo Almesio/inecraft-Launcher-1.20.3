@@ -493,7 +493,7 @@ class ProcessBuilder {
                             break
                         case 'version_name':
                             //val = vanillaManifest.id
-                            val = this.server.rawServer.id
+                            val = this.usingVanilla ? this.vanillaManifest.id : this.server.rawServer.id
                             break
                         case 'game_directory':
                             val = this.gameDir

@@ -405,7 +405,8 @@ class ProcessBuilder {
         const argDiscovery = /\${*(.*)}/
 
         // JVM Arguments First
-        let args = this.vanillaManifest.arguments.jvm
+        // Clone the manifest arguments: launch-time substitutions must not mutate the cached Mojang manifest.
+        let args = JSON.parse(JSON.stringify(this.vanillaManifest.arguments.jvm))
 
         // Debug securejarhandler
         // args.push('-Dbsl.debug=true')

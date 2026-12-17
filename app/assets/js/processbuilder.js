@@ -510,6 +510,18 @@ class ProcessBuilder {
                         case 'auth_access_token':
                             val = this.authUser.accessToken
                             break
+                        case 'auth_xuid':
+                            // Helios account records do not currently store the XUID.
+                            // An empty value is accepted for the optional telemetry argument.
+                            val = ''
+                            break
+                        case 'clientid':
+                            // Client ID is optional for standard Minecraft account launches.
+                            val = ''
+                            break
+                        case 'user_properties':
+                            val = '{}'
+                            break
                         case 'user_type':
                             val = this.authUser.type === 'microsoft' ? 'msa' : 'mojang'
                             break

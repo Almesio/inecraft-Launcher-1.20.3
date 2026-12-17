@@ -432,7 +432,7 @@ class ProcessBuilder {
         args = args.concat(ConfigManager.getJVMOptions(this.server.rawServer.id))
 
         // Main Java Class
-        args.push(this.modManifest.mainClass)
+        args.push(this.modManifest != null ? this.modManifest.mainClass : this.vanillaManifest.mainClass)
 
         // Vanilla Arguments
         args = args.concat(this.vanillaManifest.arguments.game)

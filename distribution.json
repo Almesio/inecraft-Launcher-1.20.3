@@ -1,0 +1,25 @@
+{
+    "version": "1.0.0",
+    "servers": [
+        {
+            "id": "Minecraft-Java-1.20.3",
+            "name": "Minecraft Java 1.20.3",
+            "description": "Minecraft Java Edition vanilla 1.20.3 — partie solo.",
+            "icon": "https://raw.githubusercontent.com/Almesio/inecraft-Launcher-1.20.3/setup/minecraft-java-1.20.3/build/icon.png",
+            "version": "1.0.0",
+            "address": "127.0.0.1",
+            "minecraftVersion": "1.20.3",
+            "mainServer": true,
+            "autoconnect": false,
+            "javaOptions": {
+                "supported": ">=17",
+                "suggestedMajor": 17,
+                "ram": {
+                    "minimum": 2048,
+                    "recommended": 4096
+                }
+            },
+            "modules": []
+        }
+    ]
+}

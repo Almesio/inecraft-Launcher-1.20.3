@@ -3,14 +3,14 @@ updateAvailableTooltip = "Update Available"
 usernamePlaceholder = "Username"
 usernameEditButton = "Edit"
 settingsTooltip = "Settings"
-serverStatus = "SERVER"
-serverStatusPlaceholder = "OFFLINE"
+serverStatus = "MODE"
+serverStatusPlaceholder = "SINGLEPLAYER"
 mojangStatus = "MOJANG STATUS"
 mojangStatusTooltipTitle = "Services"
 mojangStatusNETitle = "Non&nbsp;Essential"
 newsButton = "NEWS"
 launchButton = "PLAY"
-launchButtonPlaceholder = "&#8226; No Server Selected"
+launchButtonPlaceholder = "&#8226; No Version Selected"
 launchDetails = "Please wait.."
 newsNavigationStatus = "{currentPage} of {totalPages}"
 newsErrorLoadSpan = "Checking for News.."
@@ -41,7 +41,7 @@ loginWithMojang = "Login with Mojang"
 cancelButton = "Cancel"
 
 [ejs.overlay]
-serverSelectHeader = "Available Servers"
+serverSelectHeader = "Available Game Versions"
 serverSelectConfirm = "Select"
 serverSelectCancel = "Cancel"
 accountSelectHeader = "Select an Account"
@@ -68,12 +68,12 @@ minecraftTabHeaderText = "Minecraft Settings"
 minecraftTabHeaderDesc = "Options related to game launch."
 gameResolutionTitle = "Game Resolution"
 launchFullscreenTitle = "Launch in fullscreen."
-autoConnectTitle = "Automatically connect to the server on launch."
+autoConnectTitle = "Automatically connect to a multiplayer server on launch."
 launchDetachedTitle = "Launch game process detached from launcher."
 launchDetachedDesc = "If the game is not detached, closing the launcher will also close the game."
 tabModsHeaderText = "Mod Settings"
 tabModsHeaderDesc = "Enable or disable mods."
-switchServerButton = "Switch"
+switchServerButton = "Switch Version"
 requiredMods = "Required Mods"
 optionalMods = "Optional Mods"
 dropinMods = "Drop-in Mods"
@@ -104,7 +104,7 @@ allowPrereleaseDesc = "Pre-Releases include new features which may have not been
 dataDirectoryTitle = "Data Directory"
 selectDataDirectory = "Select Data Directory"
 chooseFolder = "Choose Folder"
-dataDirectoryDesc = "All game files and local Java installations will be stored in the data directory.<br>Screenshots and world saves are stored in the instance folder for the corresponding server configuration."
+dataDirectoryDesc = "All game files and local Java installations will be stored in the data directory.<br>Screenshots and world saves are stored in the instance folder for the selected game configuration."
 aboutTabHeaderText = "About"
 aboutTabHeaderDesc = "View information and release notes for the current version."
 aboutTitle = "{appName}"
@@ -132,7 +132,7 @@ continueButton = "CONTINUE"
 
 [js.discord]
 waiting = "Waiting for Client.."
-state = "Server: {shortId}"
+state = "Game: {shortId}"
 
 [js.index]
 microsoftLoginTitle = "Microsoft Login"
@@ -162,12 +162,13 @@ okay = "Okay"
 noAccountSelected = "No Account Selected"
 
 [js.landing.selectedServer]
-noSelection = "No Server Selected"
+noSelection = "No Version Selected"
 loading = "Loading.."
 
 [js.landing.serverStatus]
-server = "SERVER"
+server = "MODE"
 offline = "OFFLINE"
+singleplayer = "SINGLEPLAYER"
 players = "PLAYERS"
 
 [js.landing.systemScan]
@@ -191,7 +192,7 @@ extractingJava = "Extracting Java"
 javaInstalled = "Java Installed!"
 
 [js.landing.dlAsync]
-loadingServerInfo = "Loading server information.."
+loadingServerInfo = "Loading game information.."
 fatalError = "Fatal Error"
 unableToLoadDistributionIndex = "Could not load a copy of the distribution index. See the console (CTRL + Shift + i) for more details."
 pleaseWait = "Please wait.."
@@ -204,7 +205,7 @@ errorDuringFileDownloadTitle = "Error During File Download"
 preparingToLaunch = "Preparing to launch.."
 launchingGame = "Launching game.."
 launchWrapperNotDownloaded = "The main file, LaunchWrapper, failed to download properly. As a result, the game cannot launch.<br><br>To fix this issue, temporarily turn off your antivirus software and launch the game again.<br><br>If you have time, please <a href=\"https://github.com/dscalzi/HeliosLauncher/issues\">submit an issue</a> and let us know what antivirus software you use. We'll contact them and try to straighten things out."
-doneEnjoyServer = "Done. Enjoy the server!"
+doneEnjoyServer = "Done. Enjoy Minecraft!"
 checkConsoleForDetails = "Please check the console (CTRL + Shift + i) for more details."
 
 [js.landing.news]
@@ -212,8 +213,8 @@ checking = "Checking for News"
 
 [js.landing.discord]
 loading = "Loading game.."
-joining = "Sailing to Westeros!"
-joined = "Exploring the Realm!"
+joining = "Starting Minecraft!"
+joined = "Playing Minecraft!"
 
 [js.overlay]
 dismiss = "Dismiss"
@@ -257,7 +258,7 @@ failedToggleTitle = "Failed to Toggle<br>One or More Drop-in Mods"
 okButton = "Okay"
 
 [js.settings.serverListing]
-mainServer = "Main Server"
+mainServer = "Main Version"
 
 [js.settings.java]
 selectedJava = "Selected: Java {version} ({vendor})"
@@ -286,7 +287,7 @@ okButton = "OK"
 
 [js.uibinder.startup]
 fatalErrorTitle = "Fatal Error: Unable to Load Distribution Index"
-fatalErrorMessage = "A connection could not be established to our servers to download the distribution index. No local copies were available to load. <br><br>The distribution index is an essential file which provides the latest server information. The launcher is unable to start without it. Ensure you are connected to the internet and relaunch the application."
+fatalErrorMessage = "A connection could not be established to download the game configuration. No local copy was available. <br><br>The game configuration is required to locate the official Minecraft files. Ensure you are connected to the internet and relaunch the application."
 closeButton = "Close"
 
 [js.uibinder.validateAccount]

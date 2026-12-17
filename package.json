@@ -17,7 +17,10 @@
     "dist:win": "npm run dist -- -w",
     "dist:mac": "npm run dist -- -m",
     "dist:linux": "npm run dist -- -l",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "postinstall": "node scripts/patch-helios-core.js",
+    "prestart": "node scripts/patch-helios-core.js",
+    "predist:win": "node scripts/patch-helios-core.js"
   },
   "engines": {
     "node": "22.x.x"

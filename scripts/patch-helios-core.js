@@ -78,7 +78,7 @@ patchFile(fullRepairReceiverPath, [
                 const nextPercent = Math.trunc((received/expectedTotalSize)*100)
                 if(currentPercent !== nextPercent) {
                     currentPercent = nextPercent
-                    process.send!({ response: 'downloadProgress', percent: currentPercent } as DownloadProgressReply)
+                    process.send({ response: 'downloadProgress', percent: currentPercent })
                 }
             }`
     }

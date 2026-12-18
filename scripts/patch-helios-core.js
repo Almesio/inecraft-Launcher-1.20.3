@@ -73,7 +73,7 @@ patchFile(fullRepairReceiverPath, [
     },
     {
         applied: 'if(expectedTotalSize > 0) {',
-        pattern: /const nextPercent = Math\.trunc\(\(received\/expectedTotalSize\)\*100\)\s*if\(currentPercent !== nextPercent\)\s*\{\s*currentPercent = nextPercent\s*process\.send!\(\{ response: 'downloadProgress', percent: currentPercent \} as DownloadProgressReply\)\s*\}/,
+        pattern: /const nextPercent = Math\\.trunc\\(\\(received\\/expectedTotalSize\\)\\*100\\)\\s*if\\(currentPercent !== nextPercent\\)\\s*\\{\\s*currentPercent = nextPercent\\s*process\\.send!?\\(\\{ response: 'downloadProgress', percent: currentPercent \\}(?: as DownloadCompleteReply)?\\)\\s*\\}/,
         replacement: `if(expectedTotalSize > 0) {
                 const nextPercent = Math.trunc((received/expectedTotalSize)*100)
                 if(currentPercent !== nextPercent) {

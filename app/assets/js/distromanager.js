@@ -4,7 +4,7 @@ const ConfigManager = require('./configmanager')
 
 // Old WesterosCraft url.
 // exports.REMOTE_DISTRO_URL = 'http://mc.westeroscraft.com/WesterosCraftLauncher/distribution.json'
-exports.REMOTE_DISTRO_URL = 'https://raw.githubusercontent.com/Almesio/inecraft-Launcher-1.20.3/setup/minecraft-java-1.20.3/distribution.json'
+exports.REMOTE_DISTRO_URL = 'https://raw.githubusercontent.com/Almesio/inecraft-Launcher-1.20.3/fabric-1.20.3/distribution.json'
 
 const api = new DistributionAPI(
     ConfigManager.getLauncherDirectory(),

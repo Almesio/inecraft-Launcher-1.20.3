@@ -45,7 +45,8 @@
                     "name": "Fabric Loader 0.15.11",
                     "type": "Fabric",
                     "artifact": {
-                        "url": "https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.15.11/fabric-loader-0.15.11.jar"
+                        "url": "https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.15.11/fabric-loader-0.15.11.jar",
+                        "size": 1
                     },
                     "subModules": [
                         {
@@ -53,7 +54,8 @@
                             "name": "Fabric version manifest",
                             "type": "VersionManifest",
                             "artifact": {
-                                "url": "https://meta.fabricmc.net/v2/versions/loader/1.20.3/0.15.11/profile/json"
+                                "url": "https://meta.fabricmc.net/v2/versions/loader/1.20.3/0.15.11/profile/json",
+                                "size": 1
                             }
                         }
                     ]
@@ -63,7 +65,8 @@
                     "name": "Fabric API 0.91.1+1.20.3",
                     "type": "FabricMod",
                     "artifact": {
-                        "url": "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.91.1+1.20.3/fabric-api-0.91.1+1.20.3.jar"
+                        "url": "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.91.1+1.20.3/fabric-api-0.91.1+1.20.3.jar",
+                        "size": 1
                     }
                 }
             ]

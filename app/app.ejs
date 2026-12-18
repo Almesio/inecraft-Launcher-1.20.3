@@ -6,6 +6,13 @@
     <script src="./assets/js/scripts/uibinder.js"></script>
     <link type="text/css" rel="stylesheet" href="./assets/css/launcher.css">
     <style>
+        #launcherMusicToggle {
+            position: fixed; top: 2px; right: 78px; z-index: 10000;
+            height: 18px; padding: 0 8px; border: 1px solid rgba(255,255,255,.25);
+            border-radius: 4px; background: rgba(20,20,20,.75); color: #fff;
+            font: 10px Avenir, sans-serif; letter-spacing: .4px; cursor: pointer;
+        }
+        #launcherMusicToggle:hover { background: rgba(65,110,65,.9); }
         body {
             /*background: url('assets/images/backgrounds/<%=bkid%>.jpg') no-repeat center center fixed;*/
             transition: background-image 1s ease;
@@ -27,6 +34,7 @@
     </style>
 </head>
 <body bkid="<%=bkid%>">
+    <button id="launcherMusicToggle" type="button" aria-label="Couper la musique">♫ SON : ON</button>
     <%- include('frame') %>
     <div id="main">
         <%- include('welcome') %>
@@ -45,5 +53,6 @@
             </div>
         </div>
     </div>
+    <script src="./assets/js/scripts/launcher-audio.js"></script>
 </body>
 </html>

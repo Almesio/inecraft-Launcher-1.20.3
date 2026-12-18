@@ -3,6 +3,8 @@ remoteMain.initialize()
 
 // Requirements
 const { app, BrowserWindow, ipcMain, Menu, shell } = require('electron')
+// Allow the launcher's optional background music to start automatically.
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
 const autoUpdater                       = require('electron-updater').autoUpdater
 const ejse                              = require('ejs-electron')
 const fs                                = require('fs')

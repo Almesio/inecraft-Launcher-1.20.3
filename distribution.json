@@ -20,6 +20,53 @@
                 }
             },
             "modules": []
+        },
+        {
+            "id": "Minecraft-Fabric-1.20.3",
+            "name": "Minecraft Fabric 1.20.3",
+            "description": "Minecraft Java Edition 1.20.3 avec Fabric Loader et Fabric API — partie solo.",
+            "icon": "https://raw.githubusercontent.com/Almesio/inecraft-Launcher-1.20.3/setup/minecraft-java-1.20.3/build/icon.png",
+            "version": "1.0.0",
+            "address": "127.0.0.1",
+            "minecraftVersion": "1.20.3",
+            "mainServer": false,
+            "autoconnect": false,
+            "javaOptions": {
+                "supported": ">=17",
+                "suggestedMajor": 17,
+                "ram": {
+                    "minimum": 2048,
+                    "recommended": 4096
+                }
+            },
+            "modules": [
+                {
+                    "id": "net.fabricmc:fabric-loader:0.15.11",
+                    "name": "Fabric Loader 0.15.11",
+                    "type": "Fabric",
+                    "artifact": {
+                        "url": "https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.15.11/fabric-loader-0.15.11.jar"
+                    },
+                    "subModules": [
+                        {
+                            "id": "1.20.3-fabric-0.15.11",
+                            "name": "Fabric version manifest",
+                            "type": "VersionManifest",
+                            "artifact": {
+                                "url": "https://meta.fabricmc.net/v2/versions/loader/1.20.3/0.15.11/profile/json"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "net.fabricmc.fabric-api:fabric-api:0.91.1+1.20.3",
+                    "name": "Fabric API 0.91.1+1.20.3",
+                    "type": "FabricMod",
+                    "artifact": {
+                        "url": "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.91.1+1.20.3/fabric-api-0.91.1+1.20.3.jar"
+                    }
+                }
+            ]
         }
     ]
 }

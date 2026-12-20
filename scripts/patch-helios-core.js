@@ -2,9 +2,8 @@
  * Helios Core 2.3.0 compatibility patches.
  *
  * - Vanilla distributions have no mod loader, so postDownload is a no-op.
- * - Fabric artifacts served by Fabric Meta/Maven do not publish stable sizes
- *   in the distribution index. A size of 0 means unknown; downloads still
- *   validate by file existence and the progress UI avoids division by zero.
+ * - Fabric artifacts may have unknown sizes (size: 0). Skip size mismatch
+ *   checks for those files and keep progress calculations finite.
  */
 const fs = require('fs')
 const path = require('path')
@@ -52,7 +51,7 @@ function patchFile(filePath, patches, label) {
 patchFile(distributionProcessorPath, [
     {
         applied: 'const hasModLoader = server != null && server.modules.some',
-        pattern: /async postDownload\(\)\s*\{\s*await this\.loadModLoaderVersionJson\(\);?\s*\}/,
+        pattern: /async postDownload\s*\(\s*\)\s*\{\s*await this\.loadModLoaderVersionJson\(\)\s*;?\s*\}/,
         replacement: `async postDownload() {
         const server = this.distribution.getServerById(this.serverId)
         const hasModLoader = server != null && server.modules.some(({ rawModule: { type } }) =>
@@ -68,14 +67,14 @@ patchFile(distributionProcessorPath, [
 patchFile(fullRepairReceiverPath, [
     {
         applied: 'if(asset.size > 0 && asset.size !== receivedEach[asset.id])',
-        pattern: /if\(asset\.size !== receivedEach\[asset\.id\]\)/,
+        pattern: /if\s*\(\s*asset\.size\s*!==\s*receivedEach\[asset\.id\]\s*\)/,
         replacement: 'if(asset.size > 0 && asset.size !== receivedEach[asset.id])'
     },
     {
         applied: 'if(expectedTotalSize > 0) {',
-        pattern: /const nextPercent = Math\.trunc\(\(received\/expectedTotalSize\)\*100\)\s*if\(currentPercent !== nextPercent\)\s*\{\s*currentPercent = nextPercent\s*process\.send!?\(\{ response: 'downloadProgress', percent: currentPercent \}(?: as DownloadProgressReply)?\)\s*\}/,
+        pattern: /const\s+nextPercent\s*=\s*Math\.trunc\(\s*\(\s*received\s*\/\s*expectedTotalSize\s*\)\s*\*\s*100\s*\)\s*;?\s*if\s*\(\s*currentPercent\s*!==\s*nextPercent\s*\)\s*\{\s*currentPercent\s*=\s*nextPercent\s*;?\s*process\.send!?\s*\(\s*\{\s*response:\s*['"]downloadProgress['"],\s*percent:\s*currentPercent\s*\}(?:\s+as\s+DownloadProgressReply)?\s*\)\s*;?\s*\}/,
         replacement: `if(expectedTotalSize > 0) {
-                const nextPercent = Math.trunc((received/expectedTotalSize)*100)
+                const nextPercent = Math.min(100, Math.trunc((received/expectedTotalSize)*100))
                 if(currentPercent !== nextPercent) {
                     currentPercent = nextPercent
                     process.send({ response: 'downloadProgress', percent: currentPercent })

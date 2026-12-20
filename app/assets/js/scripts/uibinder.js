@@ -497,6 +497,11 @@ async function initializeLauncherUI() {
             throw new Error('Helios could not parse the local distribution manifest.')
         }
 
+        if(ConfigManager.getSelectedServer() == null || data.getServerById(ConfigManager.getSelectedServer()) == null) {
+            ConfigManager.setSelectedServer(data.getMainServer().rawServer.id)
+            ConfigManager.save()
+        }
+
         syncModConfigurations(data)
         ensureJavaSettings(data)
         await showMainUI(data)

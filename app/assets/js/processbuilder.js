@@ -864,6 +864,30 @@ class ProcessBuilder {
             }
         }
 
+        // Fabric profile libraries are not described as Helios modules.
+        // Add them to the JVM classpath using their Maven coordinates.
+        if(this.usingFabricLoader && Array.isArray(this.modManifest?.libraries)) {
+            for(const library of this.modManifest.libraries) {
+                if(typeof library.name !== 'string') {
+                    continue
+                }
+                const coordinates = library.name.split(':')
+                if(coordinates.length < 3) {
+                    continue
+                }
+                const [group, artifact, version, ...classifierParts] = coordinates
+                const classifier = classifierParts.length > 0 ? '-' + classifierParts.join('-') : ''
+                const libraryPath = path.join(
+                    this.libPath,
+                    group.replace(/\\./g, path.sep),
+                    artifact,
+                    version,
+                    `${artifact}-${version}${classifier}.jar`
+                )
+                libs[`${group}:${artifact}`] = libraryPath
+            }
+        }
+
         //Check for any libraries in our mod list.
         for(let i=0; i<mods.length; i++){
             if(mods.sub_modules != null){

@@ -68,7 +68,7 @@ async function ensureFabricLibraries(profile) {
         const [group, artifact, version, ...classifierParts] = coordinates
         const classifier = classifierParts.length > 0 ? '-' + classifierParts.join('-') : ''
         const relativePath = [
-            group.replace(/\\./g, '/'),
+            group.replace(/\./g, '/'),
             artifact,
             version,
             `${artifact}-${version}${classifier}.jar`

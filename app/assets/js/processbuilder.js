@@ -879,7 +879,7 @@ class ProcessBuilder {
                 const classifier = classifierParts.length > 0 ? '-' + classifierParts.join('-') : ''
                 const libraryPath = path.join(
                     this.libPath,
-                    group.replace(/\\./g, path.sep),
+                    group.replace(/\./g, path.sep),
                     artifact,
                     version,
                     `${artifact}-${version}${classifier}.jar`

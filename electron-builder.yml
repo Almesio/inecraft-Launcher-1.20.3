@@ -12,6 +12,7 @@ files:
 
 extraResources:
   - 'libraries'
+  - 'distribution.json'
 
 # Windows Configuration
 win: 

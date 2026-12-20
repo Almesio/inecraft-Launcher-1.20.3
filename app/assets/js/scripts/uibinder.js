@@ -419,40 +419,52 @@ function setSelectedAccount(uuid){
 }
 
 // Synchronous Listener
-document.addEventListener('readystatechange', async () => {
+async function handleStartupFailure(err) {
+    console.error('[Launcher Startup] Initialization failed:', err)
+    fatalStartupError = true
 
-    if (document.readyState === 'interactive' || document.readyState === 'complete'){
-        if(rscShouldLoad){
-            rscShouldLoad = false
-            if(!fatalStartupError){
-                const data = await DistroAPI.getDistribution()
-                await showMainUI(data)
-            } else {
-                showFatalStartupError()
-            }
-        } 
+    if(document.readyState === 'interactive' || document.readyState === 'complete') {
+        showFatalStartupError()
+    } else {
+        rscShouldLoad = true
     }
+}
 
+document.addEventListener('readystatechange', async () => {
+    if ((document.readyState === 'interactive' || document.readyState === 'complete') && rscShouldLoad) {
+        rscShouldLoad = false
+        if(fatalStartupError) {
+            showFatalStartupError()
+            return
+        }
+
+        try {
+            const data = await DistroAPI.getDistribution()
+            await showMainUI(data)
+        } catch(err) {
+            await handleStartupFailure(err)
+        }
+    }
 }, false)
 
 // Actions that must be performed after the distribution index is downloaded.
 ipcRenderer.on('distributionIndexDone', async (event, res) => {
-    if(res) {
+    if(!res) {
+        await handleStartupFailure(new Error('The launcher could not load its game distribution. Check your internet connection and try again.'))
+        return
+    }
+
+    try {
         const data = await DistroAPI.getDistribution()
         syncModConfigurations(data)
         ensureJavaSettings(data)
-        if(document.readyState === 'interactive' || document.readyState === 'complete'){
+        if(document.readyState === 'interactive' || document.readyState === 'complete') {
             await showMainUI(data)
         } else {
             rscShouldLoad = true
         }
-    } else {
-        fatalStartupError = true
-        if(document.readyState === 'interactive' || document.readyState === 'complete'){
-            showFatalStartupError()
-        } else {
-            rscShouldLoad = true
-        }
+    } catch(err) {
+        await handleStartupFailure(err)
     }
 })
 

@@ -281,7 +281,7 @@ function showLaunchFailure(title, desc){
  * 
  * @param {boolean} launchAfter Whether we should begin to launch after scanning. 
  */
-async function asyncSystemScan(effectiveJavaOptions, launchAfter = true){
+async function asyncSystemScan(effectiveJavaOptions, launchAfter = true, preferredJavaRoot = null){
 
     setLaunchDetails(Lang.queryJS('landing.systemScan.checking'))
     toggleLaunchArea(true)
@@ -290,18 +290,20 @@ async function asyncSystemScan(effectiveJavaOptions, launchAfter = true){
     // Windows Java discovery can hang while querying an invalid or unresponsive
     // Java registry entry. Never leave the launch UI stuck at 0% indefinitely.
     let discoveryTimeout
-    const jvmDetails = await Promise.race([
-        discoverBestJvmInstallation(
-            ConfigManager.getDataDirectory(),
-            effectiveJavaOptions.supported
-        ),
-        new Promise(resolve => {
-            discoveryTimeout = setTimeout(() => {
-                loggerLanding.warn('Java discovery timed out. Offering the bundled Java installer.')
-                resolve(null)
-            }, 15000)
-        })
-    ]).finally(() => clearTimeout(discoveryTimeout))
+    const jvmDetails = preferredJavaRoot != null
+        ? await validateSelectedJvm(preferredJavaRoot, effectiveJavaOptions.supported)
+        : await Promise.race([
+            discoverBestJvmInstallation(
+                ConfigManager.getDataDirectory(),
+                effectiveJavaOptions.supported
+            ),
+            new Promise(resolve => {
+                discoveryTimeout = setTimeout(() => {
+                    loggerLanding.warn('Java discovery timed out. Offering the bundled Java installer.')
+                    resolve(null)
+                }, 15000)
+            })
+        ]).finally(() => clearTimeout(discoveryTimeout))
 
     if(jvmDetails == null) {
         // If the result is null, no valid Java installation was found.
@@ -425,7 +427,7 @@ async function downloadJava(effectiveJavaOptions, launchAfter = true) {
 
     // TODO Callback hell
     // Refactor the launch functions
-    asyncSystemScan(effectiveJavaOptions, launchAfter)
+    asyncSystemScan(effectiveJavaOptions, launchAfter, ensureJavaDirIsRoot(newJavaExec))
 
 }
 

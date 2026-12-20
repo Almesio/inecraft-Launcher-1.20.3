@@ -287,10 +287,21 @@ async function asyncSystemScan(effectiveJavaOptions, launchAfter = true){
     toggleLaunchArea(true)
     setLaunchPercentage(0, 100)
 
-    const jvmDetails = await discoverBestJvmInstallation(
-        ConfigManager.getDataDirectory(),
-        effectiveJavaOptions.supported
-    )
+    // Windows Java discovery can hang while querying an invalid or unresponsive
+    // Java registry entry. Never leave the launch UI stuck at 0% indefinitely.
+    let discoveryTimeout
+    const jvmDetails = await Promise.race([
+        discoverBestJvmInstallation(
+            ConfigManager.getDataDirectory(),
+            effectiveJavaOptions.supported
+        ),
+        new Promise(resolve => {
+            discoveryTimeout = setTimeout(() => {
+                loggerLanding.warn('Java discovery timed out. Offering the bundled Java installer.')
+                resolve(null)
+            }, 15000)
+        })
+    ]).finally(() => clearTimeout(discoveryTimeout))
 
     if(jvmDetails == null) {
         // If the result is null, no valid Java installation was found.

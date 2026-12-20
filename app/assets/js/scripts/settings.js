@@ -1336,7 +1336,19 @@ function populateMemoryStatus(){
  * @param {string} execPath The executable path to populate against.
  */
 async function populateJavaExecDetails(execPath){
-    const server = (await DistroAPI.getDistribution()).getServerById(ConfigManager.getSelectedServer())
+    // On first launch there may not be a Java executable configured yet.
+    // Do not pass an empty path to ensureJavaDirIsRoot/validateSelectedJvm.
+    if(typeof execPath !== 'string' || execPath.trim().length === 0) {
+        settingsJavaExecDetails.innerHTML = Lang.queryJS('settings.java.invalidSelection')
+        return
+    }
+
+    const distro = await DistroAPI.getDistribution()
+    const server = distro.getServerById(ConfigManager.getSelectedServer())
+    if(server == null) {
+        settingsJavaExecDetails.innerHTML = Lang.queryJS('settings.java.invalidSelection')
+        return
+    }
 
     const details = await validateSelectedJvm(ensureJavaDirIsRoot(execPath), server.effectiveJavaOptions.supported)
 

@@ -4,14 +4,14 @@
  */
 // Requirements
 const path          = require('path')
+const fs            = require('fs-extra')
 const { Type }      = require('helios-distribution-types')
 
 const AuthManager   = require('./assets/js/authmanager')
 const ConfigManager = require('./assets/js/configmanager')
 const { DistroAPI } = require('./assets/js/distromanager')
 
-let rscShouldLoad = false
-let fatalStartupError = false
+let startupStarted = false
 
 // Mapping of each view to their container IDs.
 const VIEWS = {
@@ -109,13 +109,23 @@ async function showMainUI(data){
     })
 }
 
-function showFatalStartupError(){
+function showFatalStartupError(details = null){
+    const safeDetails = details == null ? '' : String(details)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+    const message = safeDetails.length > 0
+        ? Lang.queryJS('uibinder.startup.fatalErrorMessage') + `<br><br><small style="font-size:11px;opacity:.8">${safeDetails}</small>`
+        : Lang.queryJS('uibinder.startup.fatalErrorMessage')
+
     setTimeout(() => {
         $('#loadingContainer').fadeOut(250, () => {
             document.getElementById('overlayContainer').style.background = 'none'
             setOverlayContent(
                 Lang.queryJS('uibinder.startup.fatalErrorTitle'),
-                Lang.queryJS('uibinder.startup.fatalErrorMessage'),
+                message,
                 Lang.queryJS('uibinder.startup.closeButton')
             )
             setOverlayHandler(() => {
@@ -418,55 +428,96 @@ function setSelectedAccount(uuid){
     validateSelectedAccount()
 }
 
-// Synchronous Listener
-async function handleStartupFailure(err) {
-    console.error('[Launcher Startup] Initialization failed:', err)
-    fatalStartupError = true
+// Initialize from the distribution manifest bundled with the installer.
+// This runs in the renderer itself, after its scripts have registered.
+async function seedBundledDistribution() {
+    const candidates = [
+        process.resourcesPath ? path.join(process.resourcesPath, 'distribution.json') : null,
+        path.resolve(__dirname, '../../../../distribution.json')
+    ].filter(Boolean)
 
-    if(document.readyState === 'interactive' || document.readyState === 'complete') {
-        showFatalStartupError()
-    } else {
-        rscShouldLoad = true
+    let bundledPath = null
+    for(const candidate of candidates) {
+        if(await fs.pathExists(candidate)) {
+            bundledPath = candidate
+            break
+        }
+    }
+
+    if(bundledPath == null) {
+        throw new Error('Bundled distribution.json not found. Checked: ' + candidates.join(' | '))
+    }
+
+    const bundled = await fs.readJson(bundledPath)
+    if(!bundled || !Array.isArray(bundled.servers) || bundled.servers.length === 0) {
+        throw new Error('Bundled distribution.json is invalid: ' + bundledPath)
+    }
+
+    const cachedPath = path.join(ConfigManager.getLauncherDirectory(), 'distribution.json')
+    let shouldCopy = !await fs.pathExists(cachedPath)
+    if(!shouldCopy) {
+        try {
+            const cached = await fs.readJson(cachedPath)
+            shouldCopy = cached.version !== bundled.version
+                || !Array.isArray(cached.servers)
+                || cached.servers.length === 0
+        } catch(err) {
+            console.warn('[Launcher Startup] Cached distribution is unreadable; replacing it.', err)
+            shouldCopy = true
+        }
+    }
+
+    if(shouldCopy) {
+        await fs.ensureDir(path.dirname(cachedPath))
+        await fs.copyFile(bundledPath, cachedPath)
+    }
+
+    return cachedPath
+}
+
+async function initializeLauncherUI() {
+    if(startupStarted) return
+    startupStarted = true
+
+    try {
+        if(!ConfigManager.isLoaded()) {
+            ConfigManager.load()
+        }
+
+        // These paths are injected by the preload in the original Helios app;
+        // set them here as well in case the renderer has its own module context.
+        DistroAPI['commonDir'] = ConfigManager.getCommonDirectory()
+        DistroAPI['instanceDir'] = ConfigManager.getInstanceDirectory()
+
+        const manifestPath = await seedBundledDistribution()
+        console.info('[Launcher Startup] Using local distribution:', manifestPath)
+
+        const data = await DistroAPI.getDistributionLocalLoadOnly()
+        if(data == null || !Array.isArray(data.servers) || data.servers.length === 0) {
+            throw new Error('Helios could not parse the local distribution manifest.')
+        }
+
+        syncModConfigurations(data)
+        ensureJavaSettings(data)
+        await showMainUI(data)
+
+        // Network refresh is deliberately non-blocking.
+        setTimeout(() => {
+            DistroAPI.refreshDistributionOrFallback()
+                .then(() => console.info('[Launcher Startup] Background manifest refresh completed.'))
+                .catch(err => console.warn('[Launcher Startup] Background manifest refresh failed.', err))
+        }, 5000)
+    } catch(err) {
+        console.error('[Launcher Startup] Initialization failed:', err)
+        showFatalStartupError(err && (err.stack || err.message) ? (err.stack || err.message) : String(err))
     }
 }
 
-document.addEventListener('readystatechange', async () => {
-    if ((document.readyState === 'interactive' || document.readyState === 'complete') && rscShouldLoad) {
-        rscShouldLoad = false
-        if(fatalStartupError) {
-            showFatalStartupError()
-            return
-        }
-
-        try {
-            const data = await DistroAPI.getDistribution()
-            await showMainUI(data)
-        } catch(err) {
-            await handleStartupFailure(err)
-        }
-    }
-}, false)
-
-// Actions that must be performed after the distribution index is downloaded.
-ipcRenderer.on('distributionIndexDone', async (event, res) => {
-    if(!res) {
-        await handleStartupFailure(new Error('The launcher could not load its game distribution. Check your internet connection and try again.'))
-        return
-    }
-
-    try {
-        const data = await DistroAPI.getDistribution()
-        syncModConfigurations(data)
-        ensureJavaSettings(data)
-        if(document.readyState === 'interactive' || document.readyState === 'complete') {
-            await showMainUI(data)
-        } else {
-            rscShouldLoad = true
-        }
-    } catch(err) {
-        await handleStartupFailure(err)
-    }
-})
+if(document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initializeLauncherUI, { once: true })
+} else {
+    setTimeout(initializeLauncherUI, 0)
+}
 
 // Util for development
 async function devModeToggle() {

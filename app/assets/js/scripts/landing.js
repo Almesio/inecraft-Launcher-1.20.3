@@ -3,6 +3,8 @@
  */
 // Requirements
 const { URL }                 = require('url')
+const fs                      = require('fs-extra')
+const path                    = require('path')
 const {
     MojangRestAPI
 }                             = require('helios-core/mojang')
@@ -40,6 +42,59 @@ const server_selection_button = document.getElementById('server_selection_button
 const user_text               = document.getElementById('user_text')
 
 const loggerLanding = LoggerUtil.getLogger('Landing')
+
+/**
+ * Fabric's profile JSON contains libraries which are not represented as
+ * Helios distribution modules. Download those Maven artifacts explicitly.
+ */
+async function ensureFabricLibraries(profile) {
+    if(!Array.isArray(profile?.libraries)) {
+        throw new Error('Fabric profile does not contain a libraries array.')
+    }
+
+    const libraryRoot = path.join(ConfigManager.getCommonDirectory(), 'libraries')
+
+    for(const library of profile.libraries) {
+        if(typeof library.name !== 'string') {
+            continue
+        }
+
+        const coordinates = library.name.split(':')
+        if(coordinates.length < 3) {
+            loggerLanding.warn('Skipping invalid Fabric library coordinate:', library.name)
+            continue
+        }
+
+        const [group, artifact, version, ...classifierParts] = coordinates
+        const classifier = classifierParts.length > 0 ? '-' + classifierParts.join('-') : ''
+        const relativePath = [
+            group.replace(/\\./g, '/'),
+            artifact,
+            version,
+            `${artifact}-${version}${classifier}.jar`
+        ].join('/')
+
+        const destination = path.join(libraryRoot, ...relativePath.split('/'))
+        let fileExists = await fs.pathExists(destination)
+        if(fileExists) {
+            const stats = await fs.stat(destination)
+            fileExists = stats.isFile() && stats.size > 0
+        }
+
+        if(!fileExists) {
+            let repository = typeof library.url === 'string' && library.url.length > 0
+                ? library.url
+                : 'https://maven.fabricmc.net/'
+            if(!repository.endsWith('/')) {
+                repository += '/'
+            }
+
+            const downloadUrl = new URL(relativePath, repository).toString()
+            loggerLanding.info(`Downloading Fabric library ${library.name}`)
+            await downloadFile(downloadUrl, destination)
+        }
+    }
+}
 
 /* Launch Progress Wrapper Functions */
 
@@ -547,6 +602,11 @@ async function dlAsync(login = true) {
     const versionData = await mojangIndexProcessor.getVersionJson()
     const hasModLoader = serv.modules.some(mdl => [Type.ForgeHosted, Type.Forge, Type.Fabric].includes(mdl.rawModule.type))
     const modLoaderData = hasModLoader ? await distributionIndexProcessor.loadModLoaderVersionJson(serv) : null
+
+    if(serv.modules.some(mdl => mdl.rawModule.type === 'Fabric')) {
+        setLaunchDetails('Downloading Fabric libraries..')
+        await ensureFabricLibraries(modLoaderData)
+    }
 
     if(login) {
         const authUser = ConfigManager.getSelectedAccount()

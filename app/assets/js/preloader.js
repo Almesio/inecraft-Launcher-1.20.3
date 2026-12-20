@@ -1,4 +1,4 @@
-const { ipcRenderer, app } = require('electron')
+const { ipcRenderer } = require('electron')
 const fs             = require('fs-extra')
 const os             = require('os')
 const path           = require('path')
@@ -17,8 +17,7 @@ logger.info('Loading..')
 // Load ConfigManager
 ConfigManager.load()
 
-// Yuck!
-// TODO Fix this
+// Inject the game directories into Helios Core.
 DistroAPI['commonDir'] = ConfigManager.getCommonDirectory()
 DistroAPI['instanceDir'] = ConfigManager.getInstanceDirectory()
 
@@ -42,20 +41,30 @@ function onDistroLoad(data){
 }
 
 /**
- * Copy the installer-bundled distribution into the user's cache when it is
- * missing or older. Startup therefore never depends on GitHub being reachable.
+ * Locate the manifest bundled by electron-builder. In a packaged app it is
+ * copied to process.resourcesPath; in development it remains in the project root.
  */
 async function seedBundledDistribution() {
-    const bundledPath = app.isPackaged
-        ? path.join(process.resourcesPath, 'distribution.json')
-        : path.resolve(__dirname, '../../../distribution.json')
-    const cachedPath = path.join(ConfigManager.getLauncherDirectory(), 'distribution.json')
+    const candidates = [
+        process.resourcesPath ? path.join(process.resourcesPath, 'distribution.json') : null,
+        path.resolve(__dirname, '../../../distribution.json')
+    ].filter(Boolean)
 
-    if(!await fs.pathExists(bundledPath)) {
-        throw new Error('Bundled distribution manifest is missing: ' + bundledPath)
+    let bundledPath = null
+    for(const candidate of candidates) {
+        if(await fs.pathExists(candidate)) {
+            bundledPath = candidate
+            break
+        }
     }
 
+    if(bundledPath == null) {
+        throw new Error('Bundled distribution.json was not found. Checked: ' + candidates.join(' | '))
+    }
+
+    const cachedPath = path.join(ConfigManager.getLauncherDirectory(), 'distribution.json')
     let shouldCopy = !await fs.pathExists(cachedPath)
+
     if(!shouldCopy) {
         try {
             const bundled = await fs.readJson(bundledPath)
@@ -70,31 +79,60 @@ async function seedBundledDistribution() {
     if(shouldCopy) {
         await fs.ensureDir(path.dirname(cachedPath))
         await fs.copyFile(bundledPath, cachedPath)
-        logger.info('Seeded local distribution cache from bundled manifest.')
+        logger.info('Seeded local distribution cache from: ' + bundledPath)
+    } else {
+        logger.info('Local distribution cache is already current.')
     }
 }
 
 /**
- * Load the bundled/local manifest first. Refresh it from the network in the
- * background, but never block the launcher UI on a remote CDN request.
+ * Load local data before contacting the network. The IPC notification is only
+ * sent after the renderer has installed its listener (DOMContentLoaded).
  */
 async function loadDistributionAtStartup() {
+    let distro = null
+
     try {
         await seedBundledDistribution()
-        const localDistro = await DistroAPI.getDistributionLocalLoadOnly()
+        distro = await DistroAPI.getDistributionLocalLoadOnly()
         logger.info('Loaded bundled/local distribution index.')
-        onDistroLoad(localDistro)
+    } catch(localError) {
+        logger.warn('Unable to load bundled/local distribution; trying remote manifest.', localError)
+        try {
+            distro = await DistroAPI.getDistribution()
+            logger.info('Loaded distribution index from remote server.')
+        } catch(remoteError) {
+            logger.error('Unable to load remote or local distribution index.', remoteError)
+        }
+    }
 
-        DistroAPI.refreshDistributionOrFallback()
-            .then(() => logger.info('Background distribution refresh completed.'))
-            .catch(err => logger.warn('Background distribution refresh failed; continuing with local manifest.', err))
-    } catch(err) {
-        logger.error('Unable to load bundled or local distribution index.', err)
-        onDistroLoad(null)
+    onDistroLoad(distro)
+
+    // Refresh in the background only after the local manifest has already
+    // unblocked the UI. A CDN outage cannot prevent startup.
+    if(distro != null) {
+        setTimeout(() => {
+            DistroAPI.refreshDistributionOrFallback()
+                .then(() => logger.info('Background distribution refresh completed.'))
+                .catch(err => logger.warn('Background distribution refresh failed; continuing with local manifest.', err))
+        }, 5000)
     }
 }
 
-loadDistributionAtStartup()
+// Wait until app.ejs scripts (including uibinder's IPC listener) are registered.
+// Without this, a fast local file read can send distributionIndexDone too early.
+function beginDistributionLoad() {
+    loadDistributionAtStartup().catch(err => {
+        logger.error('Unexpected startup error while loading distribution.', err)
+        onDistroLoad(null)
+    })
+}
+
+if(document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', beginDistributionLoad, { once: true })
+} else {
+    setImmediate(beginDistributionLoad)
+}
 
 // Clean up temp dir incase previous launches ended unexpectedly.
 fs.remove(path.join(os.tmpdir(), ConfigManager.getTempNativeFolder()), (err) => {
